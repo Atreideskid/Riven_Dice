@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Riven Dice</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Inter, Helvetica, Arial, sans-serif; background:#0b0b0f; color:#f4f4f5; margin:0; padding:20px;}
+    h1 { font-size: 1.3rem; margin-bottom: 12px;}
+    .controls { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;}
+    .controls input { width:90px; padding:8px; font-size:1rem; border-radius:8px; border:1px solid #3b3b54; background:#101018; color:#f4f4f5;}
+    button { background:#7c3aed; color:white; border:none; padding:10px 14px; border-radius:10px; cursor:pointer; font-weight:700;}
+    button.secondary { background:#141420; border:1px solid #3b3b54; color:#f4f4f5; }
+    button:active { transform: scale(0.97);}
+    .result { margin-top:14px; font-size:1.6rem; font-weight:800;}
+    .sub { font-size:0.95rem; color:#a1a1aa;}
+    .history { margin-top:20px; max-height:220px; overflow:auto; border-top:1px solid #2a2a3a; padding-top:10px;}
+    .history-item { margin-bottom:6px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  </style>
+</head>
+<body>
+  <h1>🎲 Riven Dice</h1>
+  <div class="controls">
+    <label>Dice: <input id="count" type="number" min="1" max="20" value="1" inputmode="numeric"></label>
+    <label>d<input id="sides" type="number" min="2" max="1000" value="20" inputmode="numeric"></label>
+    <label>+/-<input id="mod" type="number" min="-999" max="999" value="0" inputmode="numeric"></label>
+  </div>
+  <div class="controls">
+    <button type="button" data-quick="4">d4</button>
+    <button type="button" data-quick="6">d6</button>
+    <button type="button" data-quick="8">d8</button>
+    <button type="button" data-quick="10">d10</button>
+    <button type="button" data-quick="12">d12</button>
+    <button type="button" data-quick="20">d20</button>
+    <button type="button" data-quick="100">d100</button>
+  </div>
+  <div class="controls">
+    <label><input type="checkbox" id="adv"> Advantage</label>
+    <label><input type="checkbox" id="dis"> Disadvantage</label>
+    <button type="button" id="rollBtn">Roll</button>
+    <button type="button" id="clearBtn" class="secondary">Clear</button>
+  </div>
+  <div id="result" class="result">—</div>
+  <div id="sub" class="sub"></div>
+  <div class="history" id="history"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const count = document.getElementById('count');
+  const sides = document.getElementById('sides');
+  const mod = document.getElementById('mod');
+  const adv = document.getElementById('adv');
+  const dis = document.getElementById('dis');
+  const rollBtn = document.getElementById('rollBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const result = document.getElementById('result');
+  const sub = document.getElementById('sub');
+  const history = document.getElementById('history');
+
+  function rollOnce(n){ return Math.floor(Math.random()*n)+1; }
+
+  function doRoll(){
+    const c = Math.min(20, Math.max(1, parseInt(count.value)||1));
+    const s = Math.min(1000, Math.max(2, parseInt(sides.value)||20));
+    const m = parseInt(mod.value)||0;
+    const a = adv.checked, d = dis.checked;
+
+    let rolls=[], total=0, detail='';
+    if (s===20 && c===1 && (a||d)){
+      const r1=rollOnce(20), r2=rollOnce(20);
+      const pick = a ? Math.max(r1,r2) : Math.min(r1,r2);
+      total = pick + m; rolls=[r1,r2];
+      detail = `${a?'Adv':'Dis'} d20 [${r1}, ${r2}] → pick ${pick}`;
+    } else {
+      for (let i=0;i<c;i++){ const v=rollOnce(s); rolls.push(v); total+=v; }
+      total += m;
+      detail = `${c}d${s}${m>=0?'+':''}${m} [${rolls.join(', ')}]`;
+    }
+    result.textContent = total;
+    sub.textContent = detail;
+    const item = document.createElement('div');
+    item.className = 'history-item';
+    item.textContent = `${detail} = ${total}`;
+    history.prepend(item);
+  }
+
+  function quick(n){
+    count.value = 1; sides.value = n; mod.value = 0;
+    adv.checked = false; dis.checked = false;
+    doRoll();
+  }
+
+  rollBtn.addEventListener('click', doRoll);
+  clearBtn.addEventListener('click', () => { result.textContent='—'; sub.textContent=''; });
+  document.querySelectorAll('[data-quick]').forEach(btn => {
+    btn.addEventListener('click', () => quick(parseInt(btn.dataset.quick)));
+  });
+});
+</script>
+</body>
+</html>
